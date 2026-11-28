@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {weekKey,makeDemoDuel,answerDemo,demoState,demoGroups,demoSessions,canAttend} from '../lib/asc.ts';
+const now=new Date('2026-11-28T06:00:00+07:00');
+test('pekan kompetisi dimulai Senin WIB',()=>{assert.equal(weekKey(now),'2026-11-23');assert.equal(weekKey(new Date('2026-11-29T16:59:59Z')),'2026-11-23');assert.equal(weekKey(new Date('2026-11-29T17:00:00Z')),'2026-11-30');});
+test('setiap tingkat duel memiliki 10 soal unik dan 4 pilihan',()=>{for(const d of ['mudah','sedang','sulit'] as const){const r=makeDemoDuel(d,now);assert.equal(r.questions.length,10);assert.equal(new Set(r.questions.map(q=>q.arabic)).size,10);for(let i=0;i<10;i++){assert.equal(new Set(r.questions[i].choices).size,4);assert.ok(r.questions[i].choices.includes(r.answers[i]));}}});
+test('duel sempurna maksimum 100 poin dan tidak dapat ditambah setelah selesai',()=>{let r=makeDemoDuel('mudah',now);for(let i=0;i<10;i++)r=answerDemo(r,r.answers[i]);assert.equal(r.points,100);assert.equal(r.hearts,5);assert.ok(r.done);assert.deepEqual(answerDemo(r,'x'),r);});
+test('duel berhenti setelah 5 salah',()=>{let r=makeDemoDuel('sulit',now);for(let i=0;i<5;i++)r=answerDemo(r,r.questions[i].choices.find(c=>c!==r.answers[i])!);assert.equal(r.hearts,0);assert.equal(r.points,0);assert.ok(r.done);});
+test('papan skor demo hanya menampilkan poin sendiri, reset di pekan baru',()=>{const d=demoState({group:7,week:'2026-11-23',points:80},now);assert.equal(demoGroups(d).length,7);assert.equal(demoGroups(d)[0].id,7);assert.equal(demoGroups(d).reduce((n,g)=>n+g.points,0),80);assert.equal(demoState(d,new Date('2026-11-30T00:00:00+07:00')).points,0);});
+test('absensi hanya aktif dalam jendela waktu dan tidak dapat diulang',()=>{const d=demoState(null,now),s=demoSessions(d,now)[0];assert.ok(canAttend(s,now.getTime()));assert.equal(canAttend({...s,attended:true},now.getTime()),false);assert.equal(canAttend(s,Date.parse(s.ends_at)+1),false);assert.equal(demoSessions({...d,attendance:[s.id]},now)[0].attended,true);});
+import {initialProgress,reconcileAttendance} from '../lib/game.ts';
+test('bonus absensi cloud direkonsiliasi tanpa menggandakan XP',()=>{const p=reconcileAttendance({...initialProgress,xp:120},40);assert.equal(p.xp,160);assert.equal(p.attendanceXP,40);assert.equal(reconcileAttendance(p,40).xp,160);assert.equal(reconcileAttendance(p,60).xp,180);});

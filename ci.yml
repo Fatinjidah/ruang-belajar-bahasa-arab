@@ -1,0 +1,27 @@
+name: Uji Ruang Belajar Arab
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instal dependensi
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - name: Uji logika
+        run: npm test
+      - name: Periksa TypeScript
+        run: npm run typecheck
+      - name: Build tanpa Supabase
+        run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ''
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ''

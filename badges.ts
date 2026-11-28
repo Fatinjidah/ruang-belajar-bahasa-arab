@@ -1,0 +1,6 @@
+import type { Progress } from './game.ts';
+import type { Activity } from './daily.ts';
+export const badges=[{id:'streak5',icon:'🔥',title:'5 hari berturut-turut',hint:'Pertahankan streak selama 5 hari.'},{id:'recording',icon:'🎙️',title:'Rekaman pertama',hint:'Simpan satu rekaman muhadatsah.'},{id:'perfect',icon:'⭐',title:'Skor sempurna',hint:'Selesaikan satu permainan dengan skor sempurna.'},{id:'collector',icon:'🃏',title:'Kolektor cilik',hint:'Kuasai 10 kosakata.'},{id:'xp1000',icon:'⚡',title:'Seribu langkah',hint:'Kumpulkan 1.000 XP.'},{id:'allregions',icon:'👑',title:'Sang penakluk',hint:'Selesaikan seluruh 20 level.'}] as const;
+export type BadgeId=typeof badges[number]['id'];
+export function normalizeBadges(raw:unknown):BadgeId[]{return badges.filter(b=>Array.isArray(raw)&&raw.includes(b.id)).map(b=>b.id);}
+export function awardBadges(p:Progress,a:Activity={}):Progress{const unlocked=new Set(p.badges);if(p.daily.streak>=5)unlocked.add('streak5');if(p.recordingCount>0)unlocked.add('recording');if(a.perfect||Object.values(p.best).some(n=>n===6))unlocked.add('perfect');if(Object.values(p.daily.mastery).filter(n=>n>=2).length>=10)unlocked.add('collector');if(p.xp>=1000)unlocked.add('xp1000');if(p.completed.length===20)unlocked.add('allregions');return {...p,badges:[...unlocked]};}

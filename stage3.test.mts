@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { initialProgress, normalizeProgress } from '../lib/game.ts';
+import { awardBadges } from '../lib/badges.ts';
+import { regions } from '../lib/data.ts';
+import { scenarioFor, scenarios, speakingSettings } from '../lib/speaking.ts';
+import { dayKey, refreshDaily, normalizeDaily, recordActivity, dailyMissions, emptyDaily } from '../lib/daily.ts';
+test('12 situasi dalam empat wilayah dan tiga tingkat',()=>{assert.equal(scenarios.length,12);for(const r of regions)for(const d of ['mudah','sedang','sulit'] as const){const s=scenarioFor(r.id,d);assert.ok(s.arabic&&s.meaning&&s.instruction);assert.ok(speakingSettings[d].xp>0);}});
+test('migrasi pengaturan dan pencapaian lama',()=>{const p=normalizeProgress({xp:1200,best:{1:6},completed:[1],sound:false,vibration:false});assert.equal(p.xp,1200);assert.equal(p.sound,false);assert.equal(p.vibration,false);assert.ok(p.badges.includes('perfect'));assert.ok(p.badges.includes('xp1000'));assert.equal(p.recordingCount,0);});
+test('lencana tetap tersimpan setelah streak putus dan rekaman dihapus',()=>{let p=awardBadges({...initialProgress,recordingCount:1,daily:{...emptyDaily,streak:5}},{perfect:true});assert.deepEqual(p.badges,['streak5','recording','perfect']);p=normalizeProgress({...p,recordingCount:0,daily:emptyDaily});assert.deepEqual(p.badges,['streak5','recording','perfect']);});
+test('misi Muhadatsah dihitung hanya setelah rekaman selesai',()=>{const now=new Date(2026,10,28,12);const d={...refreshDaily(emptyDaily,now),missions:[{kind:'speaking' as const,count:0,claimed:false,opened:false}]};assert.equal(recordActivity(d,{answer:true},now).missions[0].count,0);const next=recordActivity(d,{finished:'speaking',recording:true,xp:20},now);assert.equal(next.missions[0].count,1);assert.equal(next.streak,1);});
+test('migrasi misi tahap 2 mempertahankan pilihan dan klaim hari ini',()=>{const now=new Date(2026,10,28,12);const old={...emptyDaily,date:dayKey(now),missions:[{kind:'answers',count:10,claimed:true,opened:true},{kind:'correct',count:1,claimed:false,opened:false},{kind:'flash',count:0,claimed:false,opened:false}]};assert.deepEqual(normalizeDaily(old).missions,old.missions);assert.deepEqual(refreshDaily(normalizeDaily(old),now).missions,old.missions);assert.equal(dailyMissions(dayKey(new Date(2026,10,29))).length,3);});
